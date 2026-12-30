@@ -73,3 +73,47 @@ func TestGetPackageDetailsReadsAURVotes(t *testing.T) {
 		t.Errorf("expected 42 votes, got %d", p.Votes)
 	}
 }
+
+func TestGetPKGBUILDUsesPackageBase(t *testing.T) {
+	const info = `{"results":[{"Name":"foo-headers","PackageBase":"foo","Version":"1-1"}]}`
+	tests := []struct {
+		name string
+		pkg  Package
+		rpc  string
+		want string // empty when an error is expected
+	}{
+		{"base known from search", Package{Name: "foo-headers", PackageBase: "foo", IsAUR: true}, "", "pkgbuild of foo"},
+		{"base looked up when missing", Package{Name: "foo-headers", IsAUR: true, IsInstalled: true}, info, "pkgbuild of foo"},
+		{"no guessing when lookup fails", Package{Name: "foo-headers", IsAUR: true, IsInstalled: true}, `{"results":[]}`, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			stubHTTP(t, func(r *http.Request) (int, string) {
+				if strings.HasPrefix(r.URL.Path, "/rpc") {
+					return http.StatusOK, tt.rpc
+				}
+				return http.StatusOK, "pkgbuild of " + r.URL.Query().Get("h")
+			})
+			got, err := GetPKGBUILD(tt.pkg)
+			if (err != nil) != (tt.want == "") {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSearchAURReadsPackageBase(t *testing.T) {
+	stubHTTP(t, func(*http.Request) (int, string) {
+		return http.StatusOK, `{"results":[{"Name":"foo-headers","PackageBase":"foo"}]}`
+	})
+	pkgs, err := searchAURContext(t.Context(), "foo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pkgs) != 1 || pkgs[0].PackageBase != "foo" {
+		t.Errorf("package base not read from search results: %+v", pkgs)
+	}
+}

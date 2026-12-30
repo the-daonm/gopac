@@ -19,6 +19,7 @@ import (
 
 type Package struct {
 	Name        string
+	PackageBase string // AUR: names the git repo, shared by split packages
 	Version     string
 	OldVersion  string // installed version, set for pending updates
 	Description string
@@ -175,6 +176,7 @@ func GetPackageDetails(p *Package) error {
 	// detail lists left over from a previous fetch.
 	*p = Package{
 		Name:         p.Name,
+		PackageBase:  p.PackageBase,
 		Version:      p.Version,
 		Description:  p.Description,
 		IsAUR:        p.IsAUR,
@@ -207,15 +209,28 @@ func GetPackageDetails(p *Package) error {
 	return err
 }
 
-func GetPKGBUILD(pkgName string) (string, error) {
+// GetPKGBUILD fetches the PKGBUILD of an AUR package. AUR branches are named
+// after the package base, so a branch named after a split package may be
+// missing or hold a different PKGBUILD.
+func GetPKGBUILD(p Package) (string, error) {
+	if p.PackageBase == "" {
+		// Installed packages have no AUR data until their details load.
+		if err := GetPackageDetails(&p); err != nil {
+			return "", err
+		}
+		if p.PackageBase == "" {
+			return "", fmt.Errorf("no package base found for %s", p.Name)
+		}
+	}
+
 	pkgbuildCacheMu.RLock()
-	cached, found := pkgbuildCache[pkgName]
+	cached, found := pkgbuildCache[p.PackageBase]
 	pkgbuildCacheMu.RUnlock()
 	if found {
 		return cached, nil
 	}
 
-	urlStr := fmt.Sprintf("https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=%s", url.QueryEscape(pkgName))
+	urlStr := fmt.Sprintf("https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=%s", url.QueryEscape(p.PackageBase))
 	resp, err := httpClient.Get(urlStr)
 	if err != nil {
 		return "", err
@@ -233,7 +248,7 @@ func GetPKGBUILD(pkgName string) (string, error) {
 
 	result := string(body)
 	pkgbuildCacheMu.Lock()
-	pkgbuildCache[pkgName] = result
+	pkgbuildCache[p.PackageBase] = result
 	pkgbuildCacheMu.Unlock()
 
 	return result, nil
@@ -253,6 +268,7 @@ func getAURDetails(p *Package) error {
 
 	type aurInfo struct {
 		Name           string   `json:"Name"`
+		PackageBase    string   `json:"PackageBase"`
 		Keywords       []string `json:"Keywords"`
 		License        []string `json:"License"`
 		Depends        []string `json:"Depends"`
@@ -291,6 +307,7 @@ func getAURDetails(p *Package) error {
 	}
 
 	info := data.Results[0]
+	p.PackageBase = info.PackageBase
 	p.Keywords = info.Keywords
 	p.Licenses = info.License
 	p.Depends = info.Depends
@@ -489,6 +506,7 @@ func searchAURContext(ctx context.Context, query string) ([]Package, error) {
 
 	type aurResult struct {
 		Name         string `json:"Name"`
+		PackageBase  string `json:"PackageBase"`
 		Version      string `json:"Version"`
 		Description  string `json:"Description"`
 		NumVotes     int    `json:"NumVotes"`
@@ -514,6 +532,7 @@ func searchAURContext(ctx context.Context, query string) ([]Package, error) {
 	for _, r := range data.Results {
 		pkgs = append(pkgs, Package{
 			Name:         r.Name,
+			PackageBase:  r.PackageBase,
 			Version:      r.Version,
 			Description:  r.Description,
 			IsAUR:        true,

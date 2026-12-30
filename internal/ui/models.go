@@ -1089,7 +1089,7 @@ func fetchDetails(p manager.Package) tea.Cmd {
 
 func fetchPKGBUILD(p manager.Package) tea.Cmd {
 	return func() tea.Msg {
-		build, err := manager.GetPKGBUILD(p.Name)
+		build, err := manager.GetPKGBUILD(p)
 		if err != nil {
 			build = fmt.Sprintf("Error fetching PKGBUILD: %v", err)
 		}
