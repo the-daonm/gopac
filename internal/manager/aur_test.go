@@ -59,3 +59,17 @@ func TestGetPackageDetailsKeepsOrphanFlag(t *testing.T) {
 		t.Error("stale orphan flag restored from the cache")
 	}
 }
+
+func TestGetPackageDetailsReadsAURVotes(t *testing.T) {
+	stubHTTP(t, func(*http.Request) (int, string) {
+		return http.StatusOK, `{"results":[{"Name":"foo","Version":"1-1","NumVotes":42}]}`
+	})
+	// Installed packages start without any AUR data.
+	p := Package{Name: "foo", IsAUR: true, IsInstalled: true}
+	if err := GetPackageDetails(&p); err != nil {
+		t.Fatal(err)
+	}
+	if p.Votes != 42 {
+		t.Errorf("expected 42 votes, got %d", p.Votes)
+	}
+}

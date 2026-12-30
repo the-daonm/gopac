@@ -263,6 +263,7 @@ func getAURDetails(p *Package) error {
 		Provides       []string `json:"Provides"`
 		Replaces       []string `json:"Replaces"`
 		Groups         []string `json:"Groups"`
+		NumVotes       int      `json:"NumVotes"`
 		Popularity     float64  `json:"Popularity"`
 		FirstSubmitted int64    `json:"FirstSubmitted"`
 		LastModified   int64    `json:"LastModified"`
@@ -300,6 +301,7 @@ func getAURDetails(p *Package) error {
 	p.Provides = info.Provides
 	p.Replaces = info.Replaces
 	p.Groups = info.Groups
+	p.Votes = info.NumVotes
 	p.Popularity = info.Popularity
 	p.FirstSubmitted = info.FirstSubmitted
 	p.LastModified = info.LastModified
