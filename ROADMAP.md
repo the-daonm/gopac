@@ -26,16 +26,16 @@ Bug status: **reproduced** = observed by running it; **from code** = found by re
 
 ## v1.6.1: wrong data on screen
 
-- [ ] **Foreign orphans vanish from the ORPHANS tab when selected** (S, reproduced).
+- [x] **Foreign orphans vanish from the ORPHANS tab when selected** (S, reproduced).
       `GetPackageDetails` rebuilds the package without `IsOrphan`, and the `detailsMsg`
       handler does not restore it. Preserve it in both places, as `IsInstalled` is.
       `internal/manager/search.go`, `internal/ui/models.go`
-- [ ] **PKGBUILD lookup is wrong for split packages** (S, reproduced).
+- [x] **PKGBUILD lookup is wrong for split packages** (S, reproduced).
       `GetPKGBUILD` uses the package name, but AUR git branches are named after `PackageBase`.
       Example: `linux-xanmod-edge-linux-headers-bin-x64v4` returns 404 while its base returns 200.
       Some names return 200 from a branch other than the base, so the user may review the
       wrong file. Read `PackageBase` from the RPC and use it for the URL and cache key.
-- [ ] **Installed AUR packages show 0 votes** (S, from code). `getAURDetails` does not decode `NumVotes`.
+- [x] **Installed AUR packages show 0 votes** (S, from code). `getAURDetails` does not decode `NumVotes`.
 
 ## v1.6.2: PKGBUILD freshness
 
@@ -144,4 +144,4 @@ Bug status: **reproduced** = observed by running it; **from code** = found by re
 
 ## Suggested next step
 
-Ship v1.6.1: the orphan, split-package and vote-count fixes.
+Tag v1.6.1 (all items done), then start v1.6.2: PKGBUILD freshness.
