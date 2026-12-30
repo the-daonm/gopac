@@ -683,6 +683,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// Keep state that may have changed while the fetch was running.
 			pkg := msg.pkg
 			pkg.IsInstalled = it.Pkg.IsInstalled
+			pkg.IsOrphan = it.Pkg.IsOrphan
 			pkg.PKGBUILD = it.Pkg.PKGBUILD
 			if it.Pkg.OldVersion != "" {
 				// Pending update: keep showing installed -> new version.

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -179,5 +180,17 @@ func TestQDoesNotQuit(t *testing.T) {
 	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyCtrlC})
 	if _, quit := cmd().(tea.QuitMsg); !quit {
 		t.Errorf("ctrl+c should quit")
+	}
+}
+
+func TestOrphanStaysListedAfterDetails(t *testing.T) {
+	m := NewModel()
+	m.activeTab = slices.Index(tabs, "ORPHANS")
+	m.allItems = []Item{{Pkg: manager.Package{Name: "foo", IsAUR: true, IsInstalled: true, IsOrphan: true}}}
+	m.updateListItems()
+
+	res, _ := m.Update(detailsMsg{pkg: manager.Package{Name: "foo", IsAUR: true, IsInstalled: true, Detailed: true}})
+	if n := len(res.(Model).list.Items()); n != 1 {
+		t.Errorf("expected the orphan to stay listed, got %d items", n)
 	}
 }

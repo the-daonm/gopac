@@ -165,9 +165,9 @@ func GetPackageDetails(p *Package) error {
 	cached, found := detailsCache[key]
 	detailsCacheMu.RUnlock()
 	if found {
-		installed, pkgbuild := p.IsInstalled, p.PKGBUILD
+		installed, orphan, pkgbuild := p.IsInstalled, p.IsOrphan, p.PKGBUILD
 		*p = cached
-		p.IsInstalled, p.PKGBUILD = installed, pkgbuild
+		p.IsInstalled, p.IsOrphan, p.PKGBUILD = installed, orphan, pkgbuild
 		return nil
 	}
 
@@ -179,6 +179,7 @@ func GetPackageDetails(p *Package) error {
 		Description:  p.Description,
 		IsAUR:        p.IsAUR,
 		IsInstalled:  p.IsInstalled,
+		IsOrphan:     p.IsOrphan,
 		Votes:        p.Votes,
 		URL:          p.URL,
 		Maintainer:   p.Maintainer,
